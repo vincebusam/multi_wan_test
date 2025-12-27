@@ -457,6 +457,7 @@
             startBtn.classList.add('hidden');
             stopBtn.classList.remove('hidden');
             serverInput.disabled = true;
+            Object.keys(testStartTimes).forEach(key => delete testStartTimes[key]);
             
             // Reset UI
             initializeUI();
