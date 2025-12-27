@@ -97,6 +97,8 @@ async def run_iperf3(server: str, interface: str, direction: str, websocket):
             except json.JSONDecodeError:
                 # Skip non-JSON lines
                 continue
+            except websockets.exceptions.ConnectionClosed:
+                break
             except Exception as e:
                 print(f"Error parsing iperf3 output: {e}")
                 continue
@@ -127,6 +129,9 @@ async def run_iperf3(server: str, interface: str, direction: str, websocket):
         
         return last_speed
         
+    except websockets.exceptions.ConnectionClosed:
+        pass
+
     except Exception as e:
         print(f"Error running iperf3: {e}")
         await websocket.send(json.dumps({
