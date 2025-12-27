@@ -318,7 +318,7 @@
 
     <script>
         // Hard-coded network interfaces
-        const interfaces = ['wan0', 'wan1', 'wifi'];
+        var interfaces = [];
         
         let ws = null;
         let isRunning = false;
@@ -335,20 +335,6 @@
 
         // Initialize interface cards
         function initializeUI() {
-            fetch('default')
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                return response.json();
-            })
-            .then(data => {
-                document.getElementById('serverInput').value = data;
-            })
-            .catch(error => {
-                console.error('Error fetching default iperf server:', error);
-            });
-
             interfacesGrid.innerHTML = '';
             
             interfaces.forEach(iface => {
@@ -552,8 +538,26 @@
             }
         });
 
+        function load_settings() {
+            fetch('defaults.json')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('serverInput').value = data.server;
+                interfaces = data.interfaces;
+                initializeUI();
+            })
+            .catch(error => {
+                console.error('Error fetching default iperf server:', error);
+            });
+        }
+
         // Initialize on load
-        initializeUI();
+        load_settings();
     </script>
 </body>
 </html>
