@@ -244,6 +244,10 @@
             color: #6b7280;
         }
 
+        .stat-status.error {
+            color: #d54b50;
+        }
+
         .status-dot {
             width: 0.5rem;
             height: 0.5rem;
@@ -414,7 +418,7 @@
             }
             
             statusEl.classList.remove('hidden');
-            statusEl.classList.remove('running', 'complete');
+            statusEl.classList.remove('running', 'complete', 'error');
             
             if (status === 'running') {
                 statusEl.className = 'stat-status running';
@@ -441,6 +445,9 @@
                 // Clear the start time
                 const testKey = `${iface}-${direction}`;
                 delete testStartTimes[testKey];
+            } else if (status === 'error') {
+                statusEl.className = 'stat-status error';
+                statusEl.textContent = 'Error';
             }
         }
 
@@ -497,8 +504,10 @@
                     stopTest();
                     
                 } else if (data.type === 'error') {
-                    alert(`Error: ${data.message}`);
                     stopTest();
+                    statusBanner.classList.remove('hidden');
+                    statusText.textContent = data.message;
+                    updateInterface(data.interface, data.direction, 0, 'error');
                 }
             };
             
