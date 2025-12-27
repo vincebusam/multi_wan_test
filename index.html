@@ -251,6 +251,29 @@
             background: currentColor;
         }
 
+        .progress-container {
+            margin-top: 0.75rem;
+            background: #e5e7eb;
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4f46e5 0%, #6366f1 100%);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-bar.upload {
+            background: linear-gradient(90deg, #16a34a 0%, #22c55e 100%);
+        }
+
+        .progress-bar.download {
+            background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
+        }
+
         .hidden {
             display: none;
         }
@@ -300,6 +323,7 @@
         let ws = null;
         let isRunning = false;
         const results = {};
+        const testStartTimes = {};
 
         // DOM elements
         const serverInput = document.getElementById('serverInput');
@@ -348,6 +372,9 @@
                             </div>
                             <div class="stat-value" id="${iface}-download-value">—</div>
                             <div class="stat-status hidden" id="${iface}-download-status"></div>
+                            <div class="progress-container hidden" id="${iface}-download-progress-container">
+                                <div class="progress-bar download" id="${iface}-download-progress"></div>
+                            </div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-header upload">
@@ -358,6 +385,9 @@
                             </div>
                             <div class="stat-value" id="${iface}-upload-value">—</div>
                             <div class="stat-status hidden" id="${iface}-upload-status"></div>
+                            <div class="progress-container hidden" id="${iface}-upload-progress-container">
+                                <div class="progress-bar upload" id="${iface}-upload-progress"></div>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -390,6 +420,8 @@
         function updateInterface(iface, direction, speed, status) {
             const valueEl = document.getElementById(`${iface}-${direction}-value`);
             const statusEl = document.getElementById(`${iface}-${direction}-status`);
+            const progressContainer = document.getElementById(`${iface}-${direction}-progress-container`);
+            const progressBar = document.getElementById(`${iface}-${direction}-progress`);
             
             if (speed > 0 || status === 'complete') {
                 valueEl.textContent = formatSpeed(speed);
@@ -401,9 +433,28 @@
             if (status === 'running') {
                 statusEl.className = 'stat-status running';
                 statusEl.innerHTML = '<span class="status-dot pulse"></span>Testing...';
+
+                // Show and update progress bar
+                progressContainer.classList.remove('hidden');
+                const testKey = `${iface}-${direction}`;
+                if (!testStartTimes[testKey]) {
+                    testStartTimes[testKey] = Date.now();
+                }
+
+                const elapsed = (Date.now() - testStartTimes[testKey]) / 1000;
+                const progress = Math.min((elapsed / 10) * 100, 100);
+                progressBar.style.width = `${progress}%`;
+
             } else if (status === 'complete') {
                 statusEl.className = 'stat-status complete';
                 statusEl.textContent = 'Complete';
+
+                // Complete the progress bar
+                progressBar.style.width = '100%';
+
+                // Clear the start time
+                const testKey = `${iface}-${direction}`;
+                delete testStartTimes[testKey];
             }
         }
 
