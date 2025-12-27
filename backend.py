@@ -91,7 +91,7 @@ async def run_iperf3(server: str, interface: str, direction: str, websocket):
                 elif data["event"] == "end":
                     if 'sum_received' in data['data']:
                         last_speed = data['data']['sum_received'].get('bits_per_second', last_speed)
-                    elif 'sum_sent' in data['end']:
+                    elif 'sum_sent' in data['data']:
                         last_speed = data['data']['sum_sent'].get('bits_per_second', last_speed)
                     
             except json.JSONDecodeError:
