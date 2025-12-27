@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPerf3 Network Interface Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #ebf4ff 0%, #e0e7ff 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .header svg {
+            width: 2rem;
+            height: 2rem;
+            color: #4f46e5;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            color: #1f2937;
+            font-weight: 700;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        input[type="text"]:disabled {
+            background: #f3f4f6;
+            cursor: not-allowed;
+        }
+
+        .button-wrapper {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-start {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #4338ca;
+        }
+
+        .btn-stop {
+            background: #dc2626;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #b91c1c;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-banner {
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #4338ca;
+        }
+
+        .status-banner svg {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .interfaces-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .interface-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .interface-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .interface-header svg {
+            width: 1.5rem;
+            height: 1.5rem;
+            color: #4f46e5;
+        }
+
+        .interface-header h2 {
+            font-size: 1.25rem;
+            color: #1f2937;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .stat-box {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-header svg {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        .stat-header.upload svg {
+            color: #16a34a;
+        }
+
+        .stat-header.download svg {
+            color: #2563eb;
+        }
+
+        .stat-header span {
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .stat-status {
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stat-status.running {
+            color: #16a34a;
+        }
+
+        .stat-status.complete {
+            color: #6b7280;
+        }
+
+        .status-dot {
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-card">
+            <div class="header">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <h1>iPerf3 Network Interface Tester</h1>
+            </div>
+
+            <div class="input-section">
+                <div class="input-group">
+                    <label>
+                        <svg style="width: 1rem; height: 1rem; display: inline; vertical-align: middle;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path>
+                        </svg>
+                        iPerf3 Server Address
+                    </label>
+                    <input type="text" id="serverInput" placeholder="e.g., iperf.example.com or 192.168.1.100">
+                </div>
+                <div class="button-wrapper">
+                    <button id="startBtn" class="btn-start">Start Test</button>
+                    <button id="stopBtn" class="btn-stop hidden">Stop Test</button>
+                </div>
+            </div>
+
+            <div id="statusBanner" class="status-banner hidden">
+                <svg class="pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <span id="statusText"></span>
+            </div>
+        </div>
+
+        <div class="interfaces-grid" id="interfacesGrid"></div>
+    </div>
+
+    <script>
+        // Hard-coded network interfaces
+        const interfaces = ['wan0', 'wan1', 'wifi'];
+        
+        let ws = null;
+        let isRunning = false;
+        const results = {};
+
+        // DOM elements
+        const serverInput = document.getElementById('serverInput');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusBanner = document.getElementById('statusBanner');
+        const statusText = document.getElementById('statusText');
+        const interfacesGrid = document.getElementById('interfacesGrid');
+
+        // Initialize interface cards
+        function initializeUI() {
+            fetch('default')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('serverInput').value = data;
+            })
+            .catch(error => {
+                console.error('Error fetching default iperf server:', error);
+            });
+
+            interfacesGrid.innerHTML = '';
+            
+            interfaces.forEach(iface => {
+                const card = document.createElement('div');
+                card.className = 'interface-card';
+                card.id = `card-${iface}`;
+                card.innerHTML = `
+                    <div class="interface-header">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
+                        </svg>
+                        <h2>${iface}</h2>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-header download">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+                                </svg>
+                                <span>Download</span>
+                            </div>
+                            <div class="stat-value" id="${iface}-download-value">—</div>
+                            <div class="stat-status hidden" id="${iface}-download-status"></div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-header upload">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+                                </svg>
+                                <span>Upload</span>
+                            </div>
+                            <div class="stat-value" id="${iface}-upload-value">—</div>
+                            <div class="stat-status hidden" id="${iface}-upload-status"></div>
+                        </div>
+                    </div>
+                `;
+                interfacesGrid.appendChild(card);
+                
+                // Initialize results
+                results[iface] = {
+                    upload: { speed: 0, status: 'pending' },
+                    download: { speed: 0, status: 'pending' }
+                };
+            });
+        }
+
+        // Format speed
+        function formatSpeed(bps) {
+            if (!bps) return '0 bps';
+            const mbps = bps / 1_000_000;
+            const gbps = bps / 1_000_000_000;
+            
+            if (gbps >= 1) {
+                return `${gbps.toFixed(2)} Gbps`;
+            } else if (mbps >= 1) {
+                return `${mbps.toFixed(2)} Mbps`;
+            } else {
+                return `${(bps / 1_000).toFixed(2)} Kbps`;
+            }
+        }
+
+        // Update UI for interface
+        function updateInterface(iface, direction, speed, status) {
+            const valueEl = document.getElementById(`${iface}-${direction}-value`);
+            const statusEl = document.getElementById(`${iface}-${direction}-status`);
+            
+            if (speed > 0 || status === 'complete') {
+                valueEl.textContent = formatSpeed(speed);
+            }
+            
+            statusEl.classList.remove('hidden');
+            statusEl.classList.remove('running', 'complete');
+            
+            if (status === 'running') {
+                statusEl.className = 'stat-status running';
+                statusEl.innerHTML = '<span class="status-dot pulse"></span>Testing...';
+            } else if (status === 'complete') {
+                statusEl.className = 'stat-status complete';
+                statusEl.textContent = 'Complete';
+            }
+        }
+
+        // Start test
+        function startTest() {
+            const server = serverInput.value.trim();
+            
+            if (!server) {
+                alert('Please enter an iperf3 server address');
+                return;
+            }
+            
+            isRunning = true;
+            startBtn.classList.add('hidden');
+            stopBtn.classList.remove('hidden');
+            serverInput.disabled = true;
+            
+            // Reset UI
+            initializeUI();
+            
+            // Connect to WebSocket
+            ws = new WebSocket(`ws://${window.location.hostname}:8765`);
+            
+            ws.onopen = () => {
+                ws.send(JSON.stringify({
+                    action: 'start',
+                    server: server,
+                    interfaces: interfaces
+                }));
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'test_start') {
+                    statusBanner.classList.remove('hidden');
+                    statusText.textContent = `Testing ${data.interface} - ${data.direction}`;
+                    
+                    results[data.interface][data.direction].status = 'running';
+                    updateInterface(data.interface, data.direction, 0, 'running');
+                    
+                } else if (data.type === 'progress') {
+                    results[data.interface][data.direction].speed = data.bits_per_second;
+                    updateInterface(data.interface, data.direction, data.bits_per_second, 'running');
+                    
+                } else if (data.type === 'test_complete') {
+                    results[data.interface][data.direction].speed = data.bits_per_second;
+                    results[data.interface][data.direction].status = 'complete';
+                    updateInterface(data.interface, data.direction, data.bits_per_second, 'complete');
+                    
+                } else if (data.type === 'all_complete') {
+                    statusBanner.classList.add('hidden');
+                    stopTest();
+                    
+                } else if (data.type === 'error') {
+                    alert(`Error: ${data.message}`);
+                    stopTest();
+                }
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                alert('Connection error. Make sure the Python backend is running on port 8765.');
+                stopTest();
+            };
+            
+            ws.onclose = () => {
+                if (isRunning) {
+                    stopTest();
+                }
+            };
+        }
+
+        // Stop test
+        function stopTest() {
+            isRunning = false;
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+            serverInput.disabled = false;
+            statusBanner.classList.add('hidden');
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startTest);
+        stopBtn.addEventListener('click', stopTest);
+        
+        serverInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !isRunning) {
+                startTest();
+            }
+        });
+
+        // Initialize on load
+        initializeUI();
+    </script>
+</body>
+</html>
