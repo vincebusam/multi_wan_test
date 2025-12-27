@@ -94,6 +94,14 @@ async def run_iperf3(server: str, interface: str, direction: str, websocket):
                     elif 'sum_sent' in data['data']:
                         last_speed = data['data']['sum_sent'].get('bits_per_second', last_speed)
                     
+                elif data["event"] == "error":
+                    await websocket.send(json.dumps({
+                        'type': 'error',
+                        'interface': interface,
+                        'direction': direction,
+                        'message': data["data"],
+                    }))
+
             except json.JSONDecodeError:
                 # Skip non-JSON lines
                 continue
@@ -180,7 +188,7 @@ async def handle_client(websocket, path):
                 }))
                 
     except websockets.exceptions.ConnectionClosed:
-        print("Client disconnected")
+        pass
     except Exception as e:
         print(f"Error handling client: {e}")
         try:
