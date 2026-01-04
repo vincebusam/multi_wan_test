@@ -323,7 +323,7 @@
     <script>
         // Hard-coded network interfaces
         var interfaces = [];
-        
+
         let ws = null;
         let isRunning = false;
         const results = {};
@@ -340,7 +340,7 @@
         // Initialize interface cards
         function initializeUI() {
             interfacesGrid.innerHTML = '';
-            
+
             interfaces.forEach(iface => {
                 const card = document.createElement('div');
                 card.className = 'interface-card';
@@ -382,7 +382,7 @@
                     </div>
                 `;
                 interfacesGrid.appendChild(card);
-                
+
                 // Initialize results
                 results[iface] = {
                     upload: { speed: 0, status: 'pending' },
@@ -396,7 +396,7 @@
             if (!bps) return '0 bps';
             const mbps = bps / 1_000_000;
             const gbps = bps / 1_000_000_000;
-            
+
             if (gbps >= 1) {
                 return `${gbps.toFixed(2)} Gbps`;
             } else if (mbps >= 1) {
@@ -412,14 +412,14 @@
             const statusEl = document.getElementById(`${iface}-${direction}-status`);
             const progressContainer = document.getElementById(`${iface}-${direction}-progress-container`);
             const progressBar = document.getElementById(`${iface}-${direction}-progress`);
-            
+
             if (speed > 0 || status === 'complete') {
                 valueEl.textContent = formatSpeed(speed);
             }
-            
+
             statusEl.classList.remove('hidden');
             statusEl.classList.remove('running', 'complete', 'error');
-            
+
             if (status === 'running') {
                 statusEl.className = 'stat-status running';
                 statusEl.innerHTML = '<span class="status-dot pulse"></span>Testing...';
@@ -454,24 +454,24 @@
         // Start test
         function startTest() {
             const server = serverInput.value.trim();
-            
+
             if (!server) {
                 alert('Please enter an iperf3 server address');
                 return;
             }
-            
+
             isRunning = true;
             startBtn.classList.add('hidden');
             stopBtn.classList.remove('hidden');
             serverInput.disabled = true;
             Object.keys(testStartTimes).forEach(key => delete testStartTimes[key]);
-            
+
             // Reset UI
             initializeUI();
-            
+
             // Connect to WebSocket
-            ws = new WebSocket(`ws://${window.location.hostname}:8765`);
-            
+            ws = new WebSocket(`ws://${window.location.hostname}/iperf/ws`);
+
             ws.onopen = () => {
                 ws.send(JSON.stringify({
                     action: 'start',
@@ -479,30 +479,30 @@
                     interfaces: interfaces
                 }));
             };
-            
+
             ws.onmessage = (event) => {
                 const data = JSON.parse(event.data);
-                
+
                 if (data.type === 'test_start') {
                     statusBanner.classList.remove('hidden');
                     statusText.textContent = `Testing ${data.interface} - ${data.direction}`;
-                    
+
                     results[data.interface][data.direction].status = 'running';
                     updateInterface(data.interface, data.direction, 0, 'running');
-                    
+
                 } else if (data.type === 'progress') {
                     results[data.interface][data.direction].speed = data.bits_per_second;
                     updateInterface(data.interface, data.direction, data.bits_per_second, 'running');
-                    
+
                 } else if (data.type === 'test_complete') {
                     results[data.interface][data.direction].speed = data.bits_per_second;
                     results[data.interface][data.direction].status = 'complete';
                     updateInterface(data.interface, data.direction, data.bits_per_second, 'complete');
-                    
+
                 } else if (data.type === 'all_complete') {
                     statusBanner.classList.add('hidden');
                     stopTest();
-                    
+
                 } else if (data.type === 'error') {
                     stopTest();
                     statusBanner.classList.remove('hidden');
@@ -510,13 +510,13 @@
                     updateInterface(data.interface, data.direction, 0, 'error');
                 }
             };
-            
+
             ws.onerror = (error) => {
                 console.error('WebSocket error:', error);
                 alert('Connection error. Make sure the Python backend is running on port 8765.');
                 stopTest();
             };
-            
+
             ws.onclose = () => {
                 if (isRunning) {
                     stopTest();
@@ -531,7 +531,7 @@
                 ws.close();
                 ws = null;
             }
-            
+
             startBtn.classList.remove('hidden');
             stopBtn.classList.add('hidden');
             serverInput.disabled = false;
@@ -541,7 +541,7 @@
         // Event listeners
         startBtn.addEventListener('click', startTest);
         stopBtn.addEventListener('click', stopTest);
-        
+
         serverInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter' && !isRunning) {
                 startTest();
