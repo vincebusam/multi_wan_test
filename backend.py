@@ -12,6 +12,7 @@ The server will listen on ws://localhost:8765
 """
 
 import os
+import time
 import asyncio
 import json
 import subprocess
@@ -93,6 +94,9 @@ async def run_iperf3(server: str, interface: str, direction: str, websocket):
                         last_speed = data['data']['sum_received'].get('bits_per_second', last_speed)
                     elif 'sum_sent' in data['data']:
                         last_speed = data['data']['sum_sent'].get('bits_per_second', last_speed)
+                    with open(f"logs/{interface}-{direction}.json", "a") as f:
+                        data["timestamp"] = time.time()
+                        f.write(json.dumps(data) + "\n")
                     
                 elif data["event"] == "error":
                     await websocket.send(json.dumps({
