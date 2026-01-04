@@ -20,6 +20,19 @@ import websockets
 from typing import Dict, Any
 
 
+async def run_ping(server: str, interface: str, websocket):
+    process = await asyncio.create_subprocess_shell(
+        f"ping -I {interface} -c 10 {server} -q -i 0.1 | jc --ping",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE
+    )
+    line = await process.stdout.readline()
+    data = json.loads(line)
+    with open(f"logs/{interface}-ping.json", "a") as f:
+        data["timestamp"] = time.time()
+        f.write(json.dumps(data) + "\n")
+
+
 async def run_iperf3(server: str, interface: str, direction: str, websocket):
     """
     Run iperf3 test for a specific interface and direction.
@@ -182,6 +195,10 @@ async def handle_client(websocket, path):
 
                     # Upload test
                     await run_iperf3(server, interface, 'upload', websocket)
+
+                    await asyncio.sleep(0.2)
+
+                    await run_ping(server, interface, websocket)
 
                     # Small delay before next interface
                     await asyncio.sleep(0.2)
